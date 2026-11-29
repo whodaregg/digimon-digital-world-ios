@@ -119,68 +119,73 @@ struct DigidexView: View {
         }
         }.sheet(item: $selected) { species in
             NavigationStack {
-                ScrollView {
-                    VStack(spacing: 16) {
-                        if discovery(species.id) == nil && model.isClassic {
-                            Panel(title: "???") { SpriteThumbnail(id: species.spriteID,size: 120,silhouette: true); Text(l(model.text(.unknown))) }
-                        } else {
-                        Panel(title: species.name.uppercased()) {
-                            if discovery(species.id) != nil || !model.isClassic { SpeciesPreview(id: species.spriteID,mode: model.display) }
-                            else { SpriteThumbnail(id: species.id,size: 120,silhouette: true) }
-                            Text(l("\(species.nameSC) / \(species.nameTC) / \(species.nameJP)")).font(.subheadline)
-                            Readout(name: "阶段",value: species.stage.title)
-                            Readout(name: "种族",value: species.type)
-                            Readout(name: "属性",value: species.attribute.rawValue)
-                            Readout(name: "必杀技",value: species.specialMove)
-                            if !model.isOriginal || species.devices.contains(ArchiveCareEngine.deviceID) { Readout(name: "HP / 攻击 / 防御",value: "\(species.stats.hp) / \(species.stats.attack) / \(species.stats.defense)") }
-                            if let entry = model.collectionEntries.first(where: { $0.id == species.id }) {
-                                Readout(name: model.text(.obtainedCount),value: "\(entry.obtainedCount)")
-                                Readout(name: model.text(.firstObtained),value: entry.firstObtained?.formatted(date: .abbreviated,time: .shortened) ?? "旧档未记录")
-                            }
-                            Readout(name: "首次登场",value: species.firstAppearance ?? "待核验")
-                            Text(l(model.isOriginal && !species.devices.contains(ArchiveCareEngine.deviceID) ? "COLOR战斗使用力量与三次命中判定。睡眠和隐藏进化条件依公开资料实现，尚待实体机复核。" : "此页通用养成的成长条件与战斗数值为游戏平衡参数。"))
-                                .font(.caption).foregroundStyle(Palette.amber)
-                            if species.devices.contains(ArchiveCareEngine.deviceID) {
-                                Text("阶段和进化目标引用角色资料，成长条件与战斗数值使用本游戏养成规则。")
-                                    .font(.caption).foregroundStyle(Palette.muted)
-                                GameButton(title: "使用这只数码兽开始养成") {
-                                    if model.adoptArchive(species.id) { selected = nil }
-                                }.accessibilityIdentifier("digidexAdopt")
-                            }
-                            if let source = species.referenceURL, let url = URL(string: source) { Link("角色资料来源",destination: url) }
-                        }
-                        if model.isOriginal && !model.isClassic && !species.devices.contains(ArchiveCareEngine.deviceID), let rules = model.database?.colorRules(for: model.state?.deviceID ?? "dmc-ver1") {
-                            Panel(title: "Ver.1 / 条件") {
-                                if let stats = rules.roster[species.id] {
-                                    Readout(name: "最低体重",value: "\(stats.minimumWeight) g")
-                                    Readout(name: "就寝 / 起床",value: stats.sleepHour.map { "\($0):00 / 08:00" } ?? "幼年期Ⅰ不睡眠")
-                                    Readout(name: "最大DP",value: "\(stats.maxDP)")
-                                }
-                                ForEach(rules.evolutions.filter { $0.from == species.id }) { route in
-                                    Text(l("→ \(route.target) · \(route.summary)")).font(.caption)
-                                }
-                                if species.id == "omegamon-alter-s" { Text(l("需要跨版本通信联展，目前仅作为Quest最终敌人。")) }
-                            }
-                        } else if !species.evolutions.isEmpty {
-                            Panel(title: "BRANCHES / 条件") {
-                                ForEach(species.evolutions) { rule in
-                                    VStack(alignment: .leading,spacing: 6) {
-                                        Text(l("→ \(model.database?.species.first { $0.id == rule.target }?.localizedName(model.language) ?? rule.target)")).font(.headline).foregroundStyle(Palette.mint)
-                                        Text(l("阶段成长 ≥\(rule.stageMinutes) 分钟 · 训练 ≥\(rule.minimumTraining) · 战斗 ≥\(rule.minimumBattles)"))
-                                        Text(l("胜率 ≥\(Int(rule.minimumWinRate*100))% · 失误 \(rule.minimumMistakes)…\(rule.maximumMistakes.map(String.init) ?? "不限")"))
-                                        Text(l("健康 ≥\(rule.minimumHealth) · 体重 \(rule.minimumWeight)…\(rule.maximumWeight)g · 亲密 ≥\(rule.minimumBond)"))
-                                        if let item = rule.requiredItem { Text(l("需要道具：\(item)")) }
-                                        Text(l("优先级 \(rule.priority)，健康且无伤病时检查"))
-                                    }.font(.caption).foregroundStyle(Palette.muted).padding(.vertical,5)
-                                }
-                            }
-                        }
-                        }
-                    }.pageStyle()
-                }.background(Palette.background).navigationTitle(l(species.name)).navigationBarTitleDisplayMode(.inline)
+                detail(species)
+                    .navigationTitle(l(species.name)).navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(l("完成")) { selected = nil } } }
             }
         }
+    }
+
+    private func detail(_ species: Species) -> some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                if discovery(species.id) == nil && model.isClassic {
+                    Panel(title: "???") { SpriteThumbnail(id: species.spriteID,size: 120,silhouette: true); Text(l(model.text(.unknown))) }
+                } else {
+                Panel(title: species.name.uppercased()) {
+                    if discovery(species.id) != nil || !model.isClassic { SpeciesPreview(id: species.spriteID,mode: model.display) }
+                    else { SpriteThumbnail(id: species.id,size: 120,silhouette: true) }
+                    Text(l("\(species.nameSC) / \(species.nameTC) / \(species.nameJP)")).font(.subheadline)
+                    Readout(name: "阶段",value: species.stage.title)
+                    Readout(name: "种族",value: species.type)
+                    Readout(name: "属性",value: species.attribute.rawValue)
+                    Readout(name: "必杀技",value: species.specialMove)
+                    if !model.isOriginal || species.devices.contains(ArchiveCareEngine.deviceID) { Readout(name: "HP / 攻击 / 防御",value: "\(species.stats.hp) / \(species.stats.attack) / \(species.stats.defense)") }
+                    if let entry = model.collectionEntries.first(where: { $0.id == species.id }) {
+                        Readout(name: model.text(.obtainedCount),value: "\(entry.obtainedCount)")
+                        Readout(name: model.text(.firstObtained),value: entry.firstObtained?.formatted(date: .abbreviated,time: .shortened) ?? "旧档未记录")
+                    }
+                    Readout(name: "首次登场",value: species.firstAppearance ?? "待核验")
+                    Text(l(model.isOriginal && !species.devices.contains(ArchiveCareEngine.deviceID) ? "COLOR战斗使用力量与三次命中判定。睡眠和隐藏进化条件依公开资料实现，尚待实体机复核。" : "此页通用养成的成长条件与战斗数值为游戏平衡参数。"))
+                        .font(.caption).foregroundStyle(Palette.amber)
+                    if species.devices.contains(ArchiveCareEngine.deviceID) {
+                        Text("阶段和进化目标引用角色资料，成长条件与战斗数值使用本游戏养成规则。")
+                            .font(.caption).foregroundStyle(Palette.muted)
+                        GameButton(title: "使用这只数码兽开始养成") {
+                            if model.adoptArchive(species.id) { selected = nil }
+                        }.accessibilityIdentifier("digidexAdopt")
+                    }
+                    if let source = species.referenceURL, let url = URL(string: source) { Link("角色资料来源",destination: url) }
+                }
+                if model.isOriginal && !model.isClassic && !species.devices.contains(ArchiveCareEngine.deviceID), let rules = model.database?.colorRules(for: model.state?.deviceID ?? "dmc-ver1") {
+                    Panel(title: "Ver.1 / 条件") {
+                        if let stats = rules.roster[species.id] {
+                            Readout(name: "最低体重",value: "\(stats.minimumWeight) g")
+                            Readout(name: "就寝 / 起床",value: stats.sleepHour.map { "\($0):00 / 08:00" } ?? "幼年期Ⅰ不睡眠")
+                            Readout(name: "最大DP",value: "\(stats.maxDP)")
+                        }
+                        ForEach(rules.evolutions.filter { $0.from == species.id }) { route in
+                            Text(l("→ \(route.target) · \(route.summary)")).font(.caption)
+                        }
+                        if species.id == "omegamon-alter-s" { Text(l("需要跨版本通信联展，目前仅作为Quest最终敌人。")) }
+                    }
+                } else if !species.evolutions.isEmpty {
+                    Panel(title: "BRANCHES / 条件") {
+                        ForEach(species.evolutions) { rule in
+                            VStack(alignment: .leading,spacing: 6) {
+                                Text(l("→ \(model.database?.species.first { $0.id == rule.target }?.localizedName(model.language) ?? rule.target)")).font(.headline).foregroundStyle(Palette.mint)
+                                Text(l("阶段成长 ≥\(rule.stageMinutes) 分钟 · 训练 ≥\(rule.minimumTraining) · 战斗 ≥\(rule.minimumBattles)"))
+                                Text(l("胜率 ≥\(Int(rule.minimumWinRate*100))% · 失误 \(rule.minimumMistakes)…\(rule.maximumMistakes.map(String.init) ?? "不限")"))
+                                Text(l("健康 ≥\(rule.minimumHealth) · 体重 \(rule.minimumWeight)…\(rule.maximumWeight)g · 亲密 ≥\(rule.minimumBond)"))
+                                if let item = rule.requiredItem { Text(l("需要道具：\(item)")) }
+                                Text(l("优先级 \(rule.priority)，健康且无伤病时检查"))
+                            }.font(.caption).foregroundStyle(Palette.muted).padding(.vertical,5)
+                        }
+                    }
+                }
+                }
+            }.pageStyle()
+        }.background(Palette.background)
     }
     private func discovery(_ id: String) -> Discovery? {
         model.isSandbox ? model.state?.dex[id] : model.collectionEntries.first(where: { $0.id == id })?.discovery ?? model.state?.dex[id]
