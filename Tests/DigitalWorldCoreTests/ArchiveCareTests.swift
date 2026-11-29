@@ -159,7 +159,7 @@ final class ArchiveReferenceTests: XCTestCase {
     func testExactFormsAndSpecialStagesDoNotInheritTheWrongCharacter() throws {
         let db = try ContentDatabase.bundled()
         func character(_ name: String) throws -> Species {
-            try XCTUnwrap(db.species.first { $0.name == name && $0.devices.contains(ArchiveCareEngine.deviceID) })
+            try XCTUnwrap(db.species.first { $0.name == name && $0.devices.contains(ArchiveCareEngine.deviceID) }, "缺少图集角色：\(name)")
         }
         let blackX = try character("Agumon (Black) X")
         XCTAssertEqual(blackX.attribute, .virus)
@@ -168,8 +168,8 @@ final class ArchiveReferenceTests: XCTestCase {
         XCTAssertEqual(try character("Greymon (2010)").reference?.source.components(separatedBy: "=").last, "greymon")
         XCTAssertEqual(try character("Metal Greymon").reference?.source.components(separatedBy: "=").last, "metalgreymon-v")
         XCTAssertEqual(try character("Magnamon").stage, .armor)
-        XCTAssertEqual(try character("Agnimon").stage, .hybrid)
-        XCTAssertEqual(try character("Agnimon").attribute, .variable)
+        XCTAssertEqual(try character("Beowolfmon").stage, .hybrid)
+        XCTAssertEqual(try character("Beowolfmon").attribute, .variable)
         XCTAssertEqual(try character("Huanglongmon").attribute, .noData)
     }
 
