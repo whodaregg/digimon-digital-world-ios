@@ -72,6 +72,17 @@ public struct ContentDatabase: Codable, Sendable {
             try require(s.stats.hp > 0 && s.stats.attack > 0 && s.stats.defense > 0 && s.stats.speed > 0, "战斗数值无效")
             try require((0...100).contains(s.stats.critical), "暴击率无效")
             try require(Set(s.evolutions.map(\.id)).count == s.evolutions.count, "进化规则 ID 重复")
+            if let reference = s.reference {
+                try require(["official","community","mixed"].contains(reference.sourceKind) &&
+                    ["exact","variant","card-edition"].contains(reference.matchType), "角色资料来源类型无效")
+                try require(URL(string: reference.source)?.scheme == "https" && !reference.sourceName.isEmpty, "角色资料缺少来源")
+                try require(reference.fieldSources.values.allSatisfy { URL(string: $0)?.scheme == "https" }, "补充资料来源无效")
+                try require(reference.sourceSHA256.map { $0.count == 64 && $0.allSatisfy(\.isHexDigit) } ?? true, "角色资料校验值无效")
+                try require(Set(reference.moves).count == reference.moves.count &&
+                    (reference.moves + reference.types).allSatisfy { !$0.isEmpty && !$0.contains("<") }, "角色招式或类型无效")
+                try require(s.attribute == (reference.attributes.first ?? .unknown) &&
+                    s.specialMove == (reference.moves.first ?? "普通攻击（养成规则）"), "角色资料与实际对战字段不一致")
+            }
             for rule in s.evolutions {
                 guard let target = speciesByID[rule.target] else {
                     throw GameError.invalidData("未知角色：\(rule.target)")

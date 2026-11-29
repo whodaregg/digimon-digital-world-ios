@@ -3,7 +3,7 @@ import Foundation
 public enum GameMode: String, Codable, CaseIterable, Sendable { case original, ultimate }
 public enum DisplayMode: String, Codable, CaseIterable, Sendable { case lcd, color, advanced }
 public enum Stage: String, Codable, CaseIterable, Sendable {
-    case egg, baby1, baby2, rookie, champion, ultimate, mega, ultra
+    case egg, baby1, baby2, rookie, champion, ultimate, mega, ultra, armor, hybrid
     case unclassified = "待核对"
     case unknown, none
     public var title: String {
@@ -16,13 +16,20 @@ public enum Stage: String, Codable, CaseIterable, Sendable {
         case .ultimate: return "完全体"
         case .mega: return "究极体"
         case .ultra: return "超究极体"
+        case .armor: return "装甲体"
+        case .hybrid: return "混合体"
         case .unclassified, .unknown: return "等级不明"
         case .none: return "无等级"
         }
     }
-    public var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+    public var order: Int {
+        switch self {
+        case .armor, .hybrid: return Stage.champion.order
+        default: return Self.allCases.firstIndex(of: self) ?? 0
+        }
+    }
 }
-public enum Attribute: String, Codable, CaseIterable, Sendable { case vaccine, data, virus, free, unknown }
+public enum Attribute: String, Codable, CaseIterable, Sendable { case vaccine, data, virus, free, unknown, variable, none, noData }
 public enum LifeState: String, Codable, Sendable { case alive, frozen, dead }
 public enum Discovery: Int, Codable, Comparable, Sendable {
     case encountered = 1, raised = 2
@@ -57,6 +64,24 @@ public struct EvolutionRule: Codable, Equatable, Sendable, Identifiable {
     public var provenance: String
 }
 
+/// Factual catalog fields remain separate from game-designed combat and care values.
+public struct SpeciesReference: Codable, Equatable, Sendable {
+    public var source: String
+    public var sourceName: String
+    public var sourceKind: String
+    public var matchType: String
+    public var sourceSHA256: String?
+    public var fieldSources: [String:String]
+    public var attributes: [Attribute]
+    public var types: [String]
+    public var moves: [String]
+    public var note: String
+    public var additionalSources: [String] { Array(Set(fieldSources.values.filter { $0 != source })).sorted() }
+    public var missingFields: [String] {
+        (attributes.isEmpty ? ["attribute"] : []) + (types.isEmpty ? ["type"] : []) + (moves.isEmpty ? ["moves"] : [])
+    }
+}
+
 public struct Species: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var name: String
@@ -83,6 +108,12 @@ public struct Species: Codable, Equatable, Identifiable, Sendable {
     public var verifiedFields: [String]
     public var balanceProvenance: String
     public var evolutions: [EvolutionRule]
+    public var reference: SpeciesReference? = nil
+
+    public func matchesAttribute(_ value: Attribute) -> Bool {
+        guard let reference else { return attribute == value }
+        return reference.attributes.isEmpty ? value == .unknown : reference.attributes.contains(value)
+    }
 }
 
 public struct DeviceRule: Codable, Equatable, Identifiable, Sendable {

@@ -290,5 +290,95 @@
     "zh-Hant": "重置",
     "en": "RESET",
     "ja": "リセット"
+  },
+  "variable": {
+    "zh-Hans": "可变",
+    "zh-Hant": "可變",
+    "en": "Variable",
+    "ja": "可変"
+  },
+  "none": {
+    "zh-Hans": "无属性",
+    "zh-Hant": "無屬性",
+    "en": "None",
+    "ja": "なし"
+  },
+  "noData": {
+    "zh-Hans": "无资料",
+    "zh-Hant": "無資料",
+    "en": "NO DATA",
+    "ja": "NO DATA"
+  },
+  "装甲体": {
+    "zh-Hans": "装甲体",
+    "zh-Hant": "裝甲體",
+    "en": "Armor",
+    "ja": "アーマー体"
+  },
+  "混合体": {
+    "zh-Hans": "混合体",
+    "zh-Hant": "混合體",
+    "en": "Hybrid",
+    "ja": "ハイブリッド体"
+  },
+  "资料未记载": {
+    "zh-Hans": "资料未记载",
+    "zh-Hant": "資料未記載",
+    "en": "Not recorded in source",
+    "ja": "資料に記載なし"
+  },
+  "官方图鉴": {
+    "zh-Hans": "官方图鉴",
+    "zh-Hant": "官方圖鑑",
+    "en": "Official reference book",
+    "ja": "公式図鑑"
+  },
+  "社区资料": {
+    "zh-Hans": "社区资料",
+    "zh-Hant": "社區資料",
+    "en": "Community reference",
+    "ja": "コミュニティ資料"
+  },
+  "同种角色资料": {
+    "zh-Hans": "同种角色资料",
+    "zh-Hant": "同種角色資料",
+    "en": "Same-species reference",
+    "ja": "同種の資料"
+  },
+  "资料来源": {
+    "zh-Hans": "资料来源",
+    "zh-Hant": "資料來源",
+    "en": "Reference source",
+    "ja": "資料の出典"
+  },
+  "普通攻击（养成规则）": {
+    "zh-Hans": "普通攻击（养成规则）",
+    "zh-Hant": "普通攻擊（養成規則）",
+    "en": "Basic attack (game rule)",
+    "ja": "通常攻撃（ゲームルール）"
+  },
+  "招式名称来自角色资料；伤害与演出使用本游戏规则。": {
+    "zh-Hans": "招式名称来自角色资料；伤害与演出使用本游戏规则。",
+    "zh-Hant": "招式名稱來自角色資料；傷害與演出使用本遊戲規則。",
+    "en": "Move names follow the reference; damage and effects use this game’s rules.",
+    "ja": "技名は資料に基づき、ダメージと演出には本ゲームのルールを使用します。"
+  },
+  "来源所列招式": {
+    "zh-Hans": "来源所列招式",
+    "zh-Hant": "來源所列招式",
+    "en": "Recorded moves",
+    "ja": "出典に記載された技"
+  },
+  "官方图鉴＋社区补充": {
+    "zh-Hans": "官方图鉴＋社区补充",
+    "zh-Hant": "官方圖鑑＋社區補充",
+    "en": "Official reference + community supplement",
+    "ja": "公式図鑑＋コミュニティ補足"
+  },
+  "补充资料": {
+    "zh-Hans": "补充资料",
+    "zh-Hant": "補充資料",
+    "en": "Supplementary reference",
+    "ja": "補足資料"
   }
 }

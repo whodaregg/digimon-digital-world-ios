@@ -40,7 +40,7 @@ struct DigidexView: View {
         guard let database = model.database else { return [] }
         return database.species.filter { species in
             (query.isEmpty || [species.name,species.nameSC,species.nameTC,species.nameJP,species.id].contains { $0.localizedCaseInsensitiveContains(query) }) &&
-            (attribute == "all" || species.attribute.rawValue == attribute) && (stage == "all" || species.stage.rawValue == stage) &&
+            (attribute == "all" || Attribute(rawValue: attribute).map { species.matchesAttribute($0) } == true) && (stage == "all" || species.stage.rawValue == stage) &&
             (deviceFilter == "all" || species.devices.contains(deviceFilter)) &&
             (collectionFilter == "all" || discovery(species.id) != nil && (collectionFilter != "raised" || discovery(species.id) == .raised))
         }
@@ -144,7 +144,7 @@ struct DigidexView: View {
                     Text(l("\(species.nameSC) / \(species.nameTC) / \(species.nameJP)")).font(.subheadline)
                     Readout(name: "阶段",value: species.stage.title)
                     Readout(name: "种族",value: species.type)
-                    Readout(name: "属性",value: species.attribute.rawValue)
+                    Readout(name: "属性",value: attributeText(species))
                     Readout(name: "必杀技",value: species.specialMove)
                     if !model.isOriginal || species.devices.contains(ArchiveCareEngine.deviceID) { Readout(name: "HP / 攻击 / 防御",value: "\(species.stats.hp) / \(species.stats.attack) / \(species.stats.defense)") }
                     if let entry = model.collectionEntries.first(where: { $0.id == species.id }) {
@@ -161,7 +161,8 @@ struct DigidexView: View {
                             if model.adoptArchive(species.id) { selected = nil }
                         }.accessibilityIdentifier("digidexAdopt")
                     }
-                    if let source = species.referenceURL, let url = URL(string: source) { Link("角色资料来源",destination: url) }
+                    if let reference = species.reference { referencePanel(reference) }
+                    else if let source = species.referenceURL, let url = URL(string: source) { Link("角色资料来源",destination: url) }
                 }
                 if model.isOriginal && !model.isClassic && !species.devices.contains(ArchiveCareEngine.deviceID), let rules = model.database?.colorRules(for: model.state?.deviceID ?? "dmc-ver1") {
                     Panel(title: "Ver.1 / 条件") {
@@ -196,6 +197,30 @@ struct DigidexView: View {
     }
     private func discovery(_ id: String) -> Discovery? {
         model.isSandbox ? model.state?.dex[id] : model.collectionEntries.first(where: { $0.id == id })?.discovery ?? model.state?.dex[id]
+    }
+
+    private func attributeText(_ species: Species) -> String {
+        let values = species.reference?.attributes ?? [species.attribute]
+        return values.isEmpty ? l("资料未记载") : values.map { l($0.rawValue) }.joined(separator: " / ")
+    }
+
+    private func referencePanel(_ reference: SpeciesReference) -> some View {
+        VStack(alignment: .leading,spacing: 8) {
+            Text(l(reference.sourceKind == "official" ? "官方图鉴" : reference.sourceKind == "mixed" ? "官方图鉴＋社区补充" : "社区资料")).font(.caption.bold())
+                .accessibilityIdentifier("speciesReferenceKind")
+            Text(reference.sourceName).font(.caption)
+            if reference.matchType != "exact" { Text(l("同种角色资料")).font(.caption2) }
+            Text(l("来源所列招式")).font(.caption.bold())
+            if reference.moves.isEmpty { Text(l("资料未记载")).font(.caption) }
+            ForEach(reference.moves,id: \.self) { move in Text(move).font(.caption) }
+            Text(l("招式名称来自角色资料；伤害与演出使用本游戏规则。"))
+                .font(.caption2).foregroundStyle(Palette.muted)
+            if !reference.note.isEmpty { Text(reference.note).font(.caption2).foregroundStyle(Palette.muted) }
+            if let url = URL(string: reference.source) { Link(l("资料来源"),destination: url) }
+            ForEach(reference.additionalSources,id: \.self) { source in
+                if let url = URL(string: source) { Link(l("补充资料"),destination: url) }
+            }
+        }.frame(maxWidth: .infinity,alignment: .leading)
     }
 
 }

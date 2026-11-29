@@ -134,3 +134,72 @@ final class ArchiveAccessTests: XCTestCase {
         XCTAssertTrue(CollectionManager.entries(in: [sandbox]).isEmpty)
     }
 }
+
+final class ArchiveReferenceTests: XCTestCase {
+    private let noon = Date(timeIntervalSince1970: 1_800_446_400)
+
+    func testAllUploadedCharactersHaveAttributedReferenceFields() throws {
+        let db = try ContentDatabase.bundled()
+        let roster = db.species.filter { $0.devices.contains(ArchiveCareEngine.deviceID) }
+        XCTAssertEqual(roster.count, 844)
+        for species in roster {
+            let reference = try XCTUnwrap(species.reference, species.name)
+            XCTAssertEqual(URL(string: reference.source)?.scheme, "https")
+            XCTAssertEqual(species.attribute, reference.attributes.first ?? .unknown)
+            XCTAssertEqual(species.specialMove, reference.moves.first ?? "普通攻击（养成规则）")
+            XCTAssertFalse(reference.sourceName.isEmpty)
+            XCTAssertFalse(species.type == "数码兽")
+            XCTAssertFalse(species.specialMove == "通用攻击")
+        }
+        XCTAssertGreaterThan(roster.filter { !($0.reference?.attributes.isEmpty ?? true) }.count, 800)
+        XCTAssertGreaterThan(roster.filter { !($0.reference?.moves.isEmpty ?? true) }.count, 800)
+        try db.validate()
+    }
+
+    func testExactFormsAndSpecialStagesDoNotInheritTheWrongCharacter() throws {
+        let db = try ContentDatabase.bundled()
+        func character(_ name: String) throws -> Species {
+            try XCTUnwrap(db.species.first { $0.name == name && $0.devices.contains(ArchiveCareEngine.deviceID) })
+        }
+        let blackX = try character("Agumon (Black) X")
+        XCTAssertEqual(blackX.attribute, .virus)
+        XCTAssertEqual(blackX.specialMove, "BB Burner")
+        XCTAssertEqual(try character("Greymon").reference?.source.components(separatedBy: "=").last, "greymon-first")
+        XCTAssertEqual(try character("Greymon (2010)").reference?.source.components(separatedBy: "=").last, "greymon")
+        XCTAssertEqual(try character("Metal Greymon").reference?.source.components(separatedBy: "=").last, "metalgreymon-v")
+        XCTAssertEqual(try character("Magnamon").stage, .armor)
+        XCTAssertEqual(try character("Agnimon").stage, .hybrid)
+        XCTAssertEqual(try character("Agnimon").attribute, .variable)
+        XCTAssertEqual(try character("Huanglongmon").attribute, .noData)
+    }
+
+    func testUnrecordedFactsAndMultipleAttributesRemainExplicit() throws {
+        let db = try ContentDatabase.bundled()
+        let holy = try XCTUnwrap(db.species.first { $0.name == "Holy Digitamamon" })
+        XCTAssertEqual(holy.type, "资料未记载")
+        XCTAssertEqual(holy.reference?.missingFields, ["attribute", "type"])
+        XCTAssertEqual(holy.specialMove, "Holy Dream")
+        let santa = try XCTUnwrap(db.species.first { $0.name == "Santa Agumon" })
+        XCTAssertEqual(santa.reference?.moves, [])
+        XCTAssertEqual(santa.specialMove, "普通攻击（养成规则）")
+        let mother = try XCTUnwrap(db.species.first { $0.name == "Mother D-Reaper" })
+        XCTAssertTrue(mother.matchesAttribute(.none))
+        XCTAssertTrue(mother.matchesAttribute(.virus))
+        XCTAssertEqual(BattleEngine.multiplier(attacker: mother.attribute, defender: .vaccine), 1)
+        for attribute in [Attribute.variable, .none, .noData] {
+            XCTAssertEqual(BattleEngine.multiplier(attacker: attribute, defender: .virus), 1)
+            XCTAssertEqual(BattleEngine.multiplier(attacker: .vaccine, defender: attribute), 1)
+        }
+    }
+
+    func testReferenceMoveNameAndAttributeAreUsedByTheActualBattle() throws {
+        let db = try ContentDatabase.bundled()
+        let blackX = try XCTUnwrap(db.species.first { $0.name == "Agumon (Black) X" })
+        var game = try ArchiveCareEngine.adopt(blackX.id, database: db, at: noon)
+        game.rng = 12345
+        let battle = try BattleEngine.fight(&game, opponentID: blackX.id, database: db, at: noon)
+        XCTAssertTrue(battle.log.contains { $0.contains("BB Burner") })
+        XCTAssertEqual(BattleEngine.multiplier(attacker: blackX.attribute, defender: .data), 1.25)
+        XCTAssertEqual(game.pet.stats.battles, 1)
+    }
+}
