@@ -36,6 +36,16 @@ struct DigidexView: View {
     @State private var selected: Species?
     @State private var deviceFilter = "all"
     @State private var collectionFilter = "all"
+    private var filteredSpecies: [Species] {
+        guard let database = model.database else { return [] }
+        return database.species.filter { species in
+            (query.isEmpty || [species.name,species.nameSC,species.nameTC,species.nameJP,species.id].contains { $0.localizedCaseInsensitiveContains(query) }) &&
+            (attribute == "all" || species.attribute.rawValue == attribute) && (stage == "all" || species.stage.rawValue == stage) &&
+            (deviceFilter == "all" || species.devices.contains(deviceFilter)) &&
+            (collectionFilter == "all" || discovery(species.id) != nil && (collectionFilter != "raised" || discovery(species.id) == .raised))
+        }
+    }
+
     var body: some View {
         Group {
         if let database = model.database {
@@ -63,22 +73,18 @@ struct DigidexView: View {
                     }
                 }.pickerStyle(.menu)
                 if model.isSandbox { Text(l("SANDBOX图鉴 · 不计入正式收藏")).font(.caption).foregroundStyle(Palette.amber) }
-                let filtered = database.species.filter { species in
-                    (query.isEmpty || [species.name,species.nameSC,species.nameTC,species.nameJP,species.id].contains { $0.localizedCaseInsensitiveContains(query) }) &&
-                    (attribute == "all" || species.attribute.rawValue == attribute) && (stage == "all" || species.stage.rawValue == stage) &&
-                    (deviceFilter == "all" || species.devices.contains(deviceFilter)) &&
-                    (collectionFilter == "all" || discovery(species.id) != nil && (collectionFilter != "raised" || discovery(species.id) == .raised))
-                }
+                let filtered = filteredSpecies
                 if filtered.isEmpty { Text(l("没有匹配角色，请调整筛选条件。")).font(.footnote).foregroundStyle(Palette.muted) }
                 LazyVStack {
                     ForEach(filtered) { species in
                         let discovery = discovery(species.id)
+                        let hidden = discovery == nil && model.isClassic && !species.devices.contains(ArchiveCareEngine.deviceID)
                         Button { selected = species } label: {
                             HStack(spacing: 14) {
-                                SpriteThumbnail(id: species.id,size: 56,silhouette: discovery == nil && model.isClassic)
+                                SpriteThumbnail(id: species.id,size: 56,silhouette: hidden)
                                     .background(Palette.muted.opacity(0.15),in: RoundedRectangle(cornerRadius: 8))
                                 VStack(alignment: .leading,spacing: 4) {
-                                    Text(l(discovery == nil && model.isClassic ? "???" : species.localizedName(model.language))).font(.headline)
+                                    Text(l(hidden ? "???" : species.localizedName(model.language))).font(.headline)
                                     if !model.isClassic && model.language != .english { Text(l(species.name)).font(.caption2) }
                                     Text(l(discovery == nil ? "未发现" : discovery == .raised ? "已养成" : "已遭遇"))
                                         .font(.system(.caption2,design: .monospaced)).foregroundStyle(Palette.muted)
@@ -114,7 +120,7 @@ struct DigidexView: View {
                 EvolutionTreeView(species: database.species)
             }
             }
-            Text(l("包含COLOR Ver.1和Ver.2共35种角色，使用有来源记录的原版彩色图集。跨版本通信联展已接入，真实双机待验收；部分动作使用已有姿势回退。"))
+            Text("共收录 \(model.database?.species.count ?? 0) 条角色记录。图鉴详情可开始养成，开发测试可选择全部角色。")
                 .font(.caption2).foregroundStyle(Palette.muted)
         }
         }.sheet(item: $selected) { species in
@@ -129,11 +135,11 @@ struct DigidexView: View {
     private func detail(_ species: Species) -> some View {
         ScrollView {
             VStack(spacing: 16) {
-                if discovery(species.id) == nil && model.isClassic {
+                if discovery(species.id) == nil && model.isClassic && !species.devices.contains(ArchiveCareEngine.deviceID) {
                     Panel(title: "???") { SpriteThumbnail(id: species.spriteID,size: 120,silhouette: true); Text(l(model.text(.unknown))) }
                 } else {
                 Panel(title: species.name.uppercased()) {
-                    if discovery(species.id) != nil || !model.isClassic { SpeciesPreview(id: species.spriteID,mode: model.display) }
+                    if discovery(species.id) != nil || !model.isClassic || species.devices.contains(ArchiveCareEngine.deviceID) { SpeciesPreview(id: species.spriteID,mode: model.display) }
                     else { SpriteThumbnail(id: species.id,size: 120,silhouette: true) }
                     Text(l("\(species.nameSC) / \(species.nameTC) / \(species.nameJP)")).font(.subheadline)
                     Readout(name: "阶段",value: species.stage.title)
