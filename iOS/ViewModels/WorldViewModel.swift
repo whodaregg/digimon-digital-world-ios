@@ -290,8 +290,20 @@ final class WorldViewModel: ObservableObject {
                 try store.encode(current).write(to: url,options: .atomic)
                 developerBackupURL = url; developerSnapshotCreated = true
             }
-            try store.save(next)
-            state = next; lastPersist = now; lastQuest = nil; lastBattle = nil; trainingScore = nil
+            if next.deviceID != current.deviceID {
+                guard let library else { throw GameError.invalidData("设备档案不可用") }
+                let source = libraryIndex.activeID.flatMap { libraryIndex.formalSource(for: $0)?.id }
+                let snapshot = try developerBackupURL.map { try store.decode(Data(contentsOf: $0)).state } ?? current
+                let slot = try library.add(next, to: &libraryIndex, at: now, sourceSlotID: source, developerBackup: snapshot)
+                install(next, slot: slot)
+                developerUnlocked = true
+                developerSnapshotCreated = true
+            } else {
+                try store.save(next)
+                state = next
+            }
+            lastPersist = now; lastQuest = nil; lastBattle = nil; trainingScore = nil
+            syncAudio()
             switch action {
             case .selectSpecies(let id): developerNotice = "已指定 \((try database.species(id)).nameSC)"
             case .grantItem(let id,let amount): developerNotice = "已发放 \(amount) × \(id)"
@@ -305,12 +317,21 @@ final class WorldViewModel: ObservableObject {
         guard developerUnlocked,isSandbox,let url = developerBackupURL,let store else { developerError = "没有可恢复的Sandbox调试备份"; return }
         do {
             var candidate = try store.decode(Data(contentsOf: url)).state
-            guard candidate.deviceID == state?.deviceID else { throw GameError.invalidData("备份来自另一机型，请通过导入创建独立设备") }
             candidate.sessionStyle = .sandbox
             candidate.developerModifiedAt = candidate.developerModifiedAt ?? candidate.highWatermark
             if let database { try TimeEngine.advance(&candidate,to: SandboxEngine.date(for: candidate,wallTime: Date()),database: database) }
-            try store.save(candidate)
-            state = candidate; lastPersist = Date(); lastQuest = nil; lastBattle = nil; trainingScore = nil
+            if candidate.deviceID != state?.deviceID {
+                guard let library else { throw GameError.invalidData("设备档案不可用") }
+                let source = libraryIndex.activeID.flatMap { libraryIndex.formalSource(for: $0)?.id }
+                let slot = try library.add(candidate, to: &libraryIndex, at: Date(), sourceSlotID: source)
+                install(candidate, slot: slot)
+                developerUnlocked = true
+            } else {
+                try store.save(candidate)
+                state = candidate
+            }
+            lastPersist = Date(); lastQuest = nil; lastBattle = nil; trainingScore = nil
+            syncAudio()
             developerNotice = "已恢复调试前存档"; message = developerNotice
         } catch { developerError = "恢复失败：\(error.localizedDescription)" }
     }

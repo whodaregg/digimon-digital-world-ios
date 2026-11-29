@@ -1,6 +1,44 @@
 import XCTest
 
 final class WorldUITests: XCTestCase {
+    func testDigidexShowsArchiveStageAndStartsCare() {
+        let app = launch()
+        app.buttons["action-DIGIDEX"].tap()
+        let search = app.textFields["搜索名称 / ID"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap(); search.typeText("Agumon (Black) X"); dismissKeyboard(app)
+        let row = app.buttons.containing(.staticText, identifier: "Agumon (Black) X").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5)); row.tap()
+        XCTAssertTrue(element(app, "animationPreview").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["成长期"].firstMatch.exists)
+        let adopt = app.buttons["digidexAdopt"]
+        scrollTo(adopt, in: app); adopt.tap()
+        let food = app.buttons["action-FOOD"]
+        XCTAssertTrue(food.waitForExistence(timeout: 8)); food.tap()
+        let meat = app.buttons["feed-meat"]
+        XCTAssertTrue(meat.waitForExistence(timeout: 5)); meat.tap()
+    }
+
+    func testDeveloperSelectsArchiveFromColorAndRestoresBackup() {
+        let app = launch()
+        openDeveloper(app)
+        app.secureTextFields["developerCode"].tap()
+        app.secureTextFields["developerCode"].typeText("0313")
+        app.buttons["developerUnlock"].tap()
+        let search = app.textFields["developerSearch"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap(); search.typeText("Agumon (Black) X"); dismissKeyboard(app)
+        let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "developer-species-archive-agumon-black-x-")).firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5)); choice.tap()
+        XCTAssertTrue(waitFor(app.staticTexts["developerNotice"], containing: "Agumon (Black) X", timeout: 5))
+        app.buttons["developer-tab-backup"].tap()
+        let restore = app.buttons["developerRestore"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 5)); restore.tap()
+        XCTAssertTrue(waitFor(app.staticTexts["developerNotice"], containing: "已恢复调试前存档", timeout: 5))
+        app.navigationBars.buttons["完成"].tap()
+        XCTAssertTrue(app.staticTexts["亚古兽"].waitForExistence(timeout: 5))
+    }
+
     func testCommunityRecordingPreviewCanStartWithoutImport() {
         let app = launch()
         openSettings(app)

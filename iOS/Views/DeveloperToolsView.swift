@@ -80,19 +80,22 @@ struct DeveloperToolsView: View {
             search("搜索角色名称或ID")
             Text(l("直接指定当前伙伴，包括仅用于关卡的角色；该操作属于开发测试。"))
                 .font(.caption).foregroundStyle(Palette.muted)
-            ForEach(database.species.filter { s in
-                (!model.isOriginal || database.colorRules(for: model.state?.deviceID ?? "dmc-ver1")?.roster[s.id] != nil) &&
-                (query.isEmpty || [s.id,s.name,s.nameSC,s.nameJP].contains { $0.localizedCaseInsensitiveContains(query) })
-            }) { s in
-                HStack {
-                    SpriteThumbnail(id: s.id,size: 48)
-                    VStack(alignment: .leading) {
-                        Text(l(s.nameSC)).font(.headline)
-                        Text(l(s.name)).font(.caption).foregroundStyle(Palette.muted)
+            Text("全部角色均可选。跨机型选择会进入通用养成Sandbox，可恢复调试前快照或返回原正式设备。")
+                .font(.caption).foregroundStyle(Palette.muted)
+            LazyVStack {
+                ForEach(database.species.filter { s in
+                    query.isEmpty || [s.id,s.name,s.nameSC,s.nameJP].contains { $0.localizedCaseInsensitiveContains(query) }
+                }) { s in
+                    HStack {
+                        SpriteThumbnail(id: s.id,size: 48)
+                        VStack(alignment: .leading) {
+                            Text(l(s.nameSC)).font(.headline)
+                            Text(l(s.name)).font(.caption).foregroundStyle(Palette.muted)
+                        }
+                        Spacer()
+                        Button(l("使用")) { focused = nil; _ = model.developer(.selectSpecies(s.id)) }
+                            .buttonStyle(.bordered).accessibilityIdentifier("developer-species-\(s.id)")
                     }
-                    Spacer()
-                    Button(l("使用")) { focused = nil; _ = model.developer(.selectSpecies(s.id)) }
-                        .buttonStyle(.bordered).accessibilityIdentifier("developer-species-\(s.id)")
                 }
             }
         }

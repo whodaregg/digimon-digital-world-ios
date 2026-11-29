@@ -46,11 +46,11 @@ struct DigidexView: View {
                 HStack {
                     Picker(l("属性"),selection: $attribute) {
                         Text(l("全部属性")).tag("all")
-                        ForEach(Attribute.allCases,id: \.self) { value in Text(l(value.rawValue)).tag(value.rawValue) }
+                        ForEach(Attribute.allCases,id: \.self) { value in Text(l(value.title)).tag(value.rawValue) }
                     }
                     Picker(l("阶段"),selection: $stage) {
                         Text(l("全部阶段")).tag("all")
-                        ForEach(Stage.allCases,id: \.self) { value in Text(l(value.rawValue)).tag(value.rawValue) }
+                        ForEach(Stage.allCases,id: \.self) { value in Text(l(value.title)).tag(value.rawValue) }
                     }
                 }.pickerStyle(.menu)
                 HStack {
@@ -75,16 +75,16 @@ struct DigidexView: View {
                         let discovery = discovery(species.id)
                         Button { selected = species } label: {
                             HStack(spacing: 14) {
-                                SpriteThumbnail(id: species.id,size: 56,silhouette: discovery == nil)
+                                SpriteThumbnail(id: species.id,size: 56,silhouette: discovery == nil && model.isClassic)
                                     .background(Palette.muted.opacity(0.15),in: RoundedRectangle(cornerRadius: 8))
                                 VStack(alignment: .leading,spacing: 4) {
-                                    Text(l(discovery == nil ? "???" : species.localizedName(model.language))).font(.headline)
-                                    if discovery != nil && model.language != .english { Text(l(species.name)).font(.caption2) }
+                                    Text(l(discovery == nil && model.isClassic ? "???" : species.localizedName(model.language))).font(.headline)
+                                    if !model.isClassic && model.language != .english { Text(l(species.name)).font(.caption2) }
                                     Text(l(discovery == nil ? "未发现" : discovery == .raised ? "已养成" : "已遭遇"))
                                         .font(.system(.caption2,design: .monospaced)).foregroundStyle(Palette.muted)
                                 }
                                 Spacer()
-                                Text(l(species.stage.rawValue.uppercased())).font(.system(size: 8,design: .monospaced)).foregroundStyle(Palette.amber)
+                                Text(l(species.stage.title)).font(.system(size: 8,design: .monospaced)).foregroundStyle(Palette.amber)
                                 Image(systemName: "chevron.right").font(.caption2)
                             }.padding(.vertical,4).contentShape(Rectangle())
                         }.buttonStyle(.plain)
@@ -121,14 +121,14 @@ struct DigidexView: View {
             NavigationStack {
                 ScrollView {
                     VStack(spacing: 16) {
-                        if discovery(species.id) == nil && !model.isSandbox {
+                        if discovery(species.id) == nil && model.isClassic {
                             Panel(title: "???") { SpriteThumbnail(id: species.spriteID,size: 120,silhouette: true); Text(l(model.text(.unknown))) }
                         } else {
                         Panel(title: species.name.uppercased()) {
-                            if discovery(species.id) != nil || model.isSandbox { SpeciesPreview(id: species.spriteID,mode: model.display) }
+                            if discovery(species.id) != nil || !model.isClassic { SpeciesPreview(id: species.spriteID,mode: model.display) }
                             else { SpriteThumbnail(id: species.id,size: 120,silhouette: true) }
                             Text(l("\(species.nameSC) / \(species.nameTC) / \(species.nameJP)")).font(.subheadline)
-                            Readout(name: "阶段",value: species.stage.rawValue)
+                            Readout(name: "阶段",value: species.stage.title)
                             Readout(name: "种族",value: species.type)
                             Readout(name: "属性",value: species.attribute.rawValue)
                             Readout(name: "必杀技",value: species.specialMove)
@@ -140,9 +140,14 @@ struct DigidexView: View {
                             Readout(name: "首次登场",value: species.firstAppearance ?? "待核验")
                             Text(l(model.isOriginal ? "COLOR战斗使用力量与三次命中判定。睡眠和隐藏进化条件依公开资料实现，尚待实体机复核。" : "此页旧版规则数值为实验平衡参数。"))
                                 .font(.caption).foregroundStyle(Palette.amber)
-                            Text(l("官方资料已核验字段：\(species.verifiedFields.isEmpty ? "待核验" : species.verifiedFields.joined(separator: ", "))"))
-                                .font(.caption).foregroundStyle(Palette.muted)
-                            if let source = species.referenceURL, let url = URL(string: source) { Link("官方角色资料",destination: url) }
+                            if species.devices.contains(ArchiveCareEngine.deviceID) {
+                                Text("阶段和进化目标引用角色资料，成长条件与战斗数值使用本游戏养成规则。")
+                                    .font(.caption).foregroundStyle(Palette.muted)
+                                GameButton(title: "使用这只数码兽开始养成") {
+                                    if model.adoptArchive(species.id) { selected = nil }
+                                }.accessibilityIdentifier("digidexAdopt")
+                            }
+                            if let source = species.referenceURL, let url = URL(string: source) { Link("角色资料来源",destination: url) }
                         }
                         if model.isOriginal && !model.isClassic, let rules = model.database?.colorRules(for: model.state?.deviceID ?? "dmc-ver1") {
                             Panel(title: "Ver.1 / 条件") {
@@ -156,7 +161,7 @@ struct DigidexView: View {
                                 }
                                 if species.id == "omegamon-alter-s" { Text(l("需要跨版本通信联展，目前仅作为Quest最终敌人。")) }
                             }
-                        } else if !model.isOriginal && !species.evolutions.isEmpty {
+                        } else if !species.evolutions.isEmpty {
                             Panel(title: "BRANCHES / 条件") {
                                 ForEach(species.evolutions) { rule in
                                     VStack(alignment: .leading,spacing: 6) {

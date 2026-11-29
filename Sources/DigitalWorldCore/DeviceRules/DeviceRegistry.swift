@@ -1,6 +1,10 @@
 import Foundation
 
 public enum DeviceRegistry {
+    public static func supportsSandboxOrigin(source: String, sandbox: String) -> Bool {
+        source == sandbox || sandbox == ArchiveCareEngine.deviceID
+    }
+
     public static func isColor(_ id: String) -> Bool { ["dmc-ver1","dmc-ver2"].contains(id) }
     public static func newGame(database: ContentDatabase, deviceID: String, eggID: String,
                                now: Date, timeZone: String = "UTC") throws -> GameState {

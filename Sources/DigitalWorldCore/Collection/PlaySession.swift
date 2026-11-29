@@ -25,7 +25,7 @@ public extension Settings {
 }
 public extension GameState {
     var playStyle: PlayStyle { sessionStyle ?? .enhanced }
-    var contributesToCollection: Bool { playStyle.isFormal && developerModifiedAt == nil && mode == .original }
+    var contributesToCollection: Bool { playStyle.isFormal && developerModifiedAt == nil && (mode == .original || deviceID == ArchiveCareEngine.deviceID) }
 }
 
 public struct SpeciesAppearance: Codable, Equatable, Sendable {
@@ -169,7 +169,7 @@ public struct DeviceLibraryStore: Sendable {
             for slot in index.slots {
                 _ = try database.device(slot.deviceID)
                 if let source = slot.sourceSlotID {
-                    guard !slot.style.isFormal,index.slots.contains(where: { $0.id == source && $0.style.isFormal && $0.deviceID == slot.deviceID }) else { throw GameError.saveCorrupt }
+                    guard !slot.style.isFormal,index.slots.contains(where: { $0.id == source && $0.style.isFormal && DeviceRegistry.supportsSandboxOrigin(source: $0.deviceID, sandbox: slot.deviceID) }) else { throw GameError.saveCorrupt }
                 }
             }
             return index
@@ -193,14 +193,22 @@ public struct DeviceLibraryStore: Sendable {
         }
         try envelope.write(to: path,options: .atomic)
     }
-    public func add(_ state: GameState,to index: inout DeviceLibraryIndex,at now: Date,sourceSlotID: UUID? = nil) throws -> DeviceSlot {
+    public func add(_ state: GameState,to index: inout DeviceLibraryIndex,at now: Date,sourceSlotID: UUID? = nil, developerBackup: GameState? = nil) throws -> DeviceSlot {
         guard index.slots.count < 128 else { throw GameError.cannotAct("设备收藏档位已满") }
         if let sourceSlotID {
-            guard !state.playStyle.isFormal,index.slots.contains(where: { $0.id == sourceSlotID && $0.style.isFormal && $0.deviceID == state.deviceID }) else { throw GameError.invalidData("Sandbox来源设备无效") }
+            guard !state.playStyle.isFormal,index.slots.contains(where: { $0.id == sourceSlotID && $0.style.isFormal && DeviceRegistry.supportsSandboxOrigin(source: $0.deviceID, sandbox: state.deviceID) }) else { throw GameError.invalidData("Sandbox来源设备无效") }
         }
         var slot = DeviceSlot(id: UUID(),deviceID: state.deviceID,style: state.playStyle,createdAt: now,lastOpenedAt: now)
         slot.sourceSlotID = sourceSlotID
-        try store(for: slot).save(state)
+        let target = store(for: slot)
+        try target.save(state)
+        if let developerBackup {
+            guard state.playStyle == .sandbox, developerBackup.playStyle == .sandbox else {
+                throw GameError.invalidData("开发快照必须来自Sandbox")
+            }
+            let path = target.directory.appendingPathComponent("world.before-developer.\(UUID().uuidString).json")
+            try target.encode(developerBackup).write(to: path, options: .atomic)
+        }
         var candidate = index; candidate.slots.append(slot); candidate.activeID = slot.id
         try saveIndex(candidate); index = candidate; return slot
     }

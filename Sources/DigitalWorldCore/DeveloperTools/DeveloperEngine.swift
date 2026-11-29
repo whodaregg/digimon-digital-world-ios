@@ -244,10 +244,20 @@ public enum DeveloperEngine {
         guard now >= state.highWatermark, now.timeIntervalSince1970.isFinite else { throw GameError.cannotAct("请恢复正确设备时间") }
         var next = state
         try TimeEngine.advance(&next,to: now,database: database)
-        let i = next.activeIndex, original = DeviceRegistry.isColor(next.deviceID)
+        let i = next.activeIndex
+        var original = DeviceRegistry.isColor(next.deviceID)
         switch action {
         case .selectSpecies(let id):
             let species = try database.species(id)
+            if original && database.colorRules(for: next.deviceID)?.roster[id] == nil {
+                guard next.playStyle == .sandbox else { throw GameError.cannotAct("请先进入Sandbox再指定跨机型角色") }
+                next.deviceID = ArchiveCareEngine.deviceID
+                next.mode = .ultimate
+                next.dmc = nil
+                next.training = nil
+                for index in next.pets.indices { next.pets[index].dmc = nil }
+                original = false
+            }
             var p = next.pet
             p.speciesID = id; p.isEgg = false; p.life = .alive; p.stageMinutes = 0
             p.sleeping = false; p.manualRest = false; p.lightsOff = false

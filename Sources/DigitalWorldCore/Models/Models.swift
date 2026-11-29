@@ -5,6 +5,21 @@ public enum DisplayMode: String, Codable, CaseIterable, Sendable { case lcd, col
 public enum Stage: String, Codable, CaseIterable, Sendable {
     case egg, baby1, baby2, rookie, champion, ultimate, mega, ultra
     case unclassified = "待核对"
+    case unknown, none
+    public var title: String {
+        switch self {
+        case .egg: return "数码蛋"
+        case .baby1: return "幼年期Ⅰ"
+        case .baby2: return "幼年期Ⅱ"
+        case .rookie: return "成长期"
+        case .champion: return "成熟期"
+        case .ultimate: return "完全体"
+        case .mega: return "究极体"
+        case .ultra: return "超究极体"
+        case .unclassified, .unknown: return "等级不明"
+        case .none: return "无等级"
+        }
+    }
     public var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 }
 public enum Attribute: String, Codable, CaseIterable, Sendable { case vaccine, data, virus, free, unknown }

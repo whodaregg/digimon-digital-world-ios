@@ -56,3 +56,81 @@ final class ArchiveCareTests: XCTestCase {
         XCTAssertThrowsError(try ArchiveCareEngine.adopt("agumon", database: database, at: noon))
     }
 }
+
+final class ArchiveAccessTests: XCTestCase {
+    private let noon = Date(timeIntervalSince1970: 1_800_446_400)
+
+    func testArchiveStagesAndGrowthRoutesArePopulated() throws {
+        let db = try ContentDatabase.bundled()
+        let roster = db.species.filter { $0.devices.contains(ArchiveCareEngine.deviceID) }
+        XCTAssertEqual(roster.count, 844)
+        XCTAssertFalse(roster.contains { $0.stage == .unclassified })
+        XCTAssertEqual(roster.filter { $0.stage == .unknown }.count, 2)
+        XCTAssertEqual(roster.filter { $0.stage == .none }.count, 1)
+        XCTAssertEqual(roster.first { $0.name == "Agumon (Black) X" }?.stage, .rookie)
+        XCTAssertEqual(roster.first { $0.name == "Zephagamon ACE" }?.stage, .mega)
+        XCTAssertGreaterThan(roster.reduce(0) { $0 + $1.evolutions.count }, 2000)
+        let botamon = try XCTUnwrap(roster.first { $0.name == "Botamon" })
+        var game = try ArchiveCareEngine.adopt(botamon.id, database: db, at: noon)
+        let identity = game.pet.id
+        try TimeEngine.advance(&game, to: noon.addingTimeInterval(3600), database: db)
+        XCTAssertEqual(try db.species(game.pet.speciesID).stage, .baby2)
+        XCTAssertEqual(game.pet.id, identity)
+        XCTAssertEqual(game.pet.evolutionHistory.count, 2)
+        try db.validateSave(game)
+    }
+
+    func testAll844CharactersCanBeSelectedFromAColorSandbox() throws {
+        let db = try ContentDatabase.bundled()
+        let original = try DeviceRegistry.newGame(database: db, deviceID: "dmc-ver2", eggID: "dmc-v2-egg", now: noon)
+        for species in db.species where species.devices.contains(ArchiveCareEngine.deviceID) {
+            var game = original
+            game.sessionStyle = .sandbox
+            game.developerModifiedAt = noon
+            try DeveloperEngine.perform(.selectSpecies(species.id), state: &game, database: db, at: noon)
+            XCTAssertEqual(game.pet.speciesID, species.id)
+            XCTAssertEqual(game.deviceID, ArchiveCareEngine.deviceID)
+            XCTAssertEqual(game.playStyle, .sandbox)
+            XCTAssertNil(game.dmc)
+            XCTAssertNil(game.pet.dmc)
+            try GameEngine.perform(.feed("meat"), state: &game, database: db, at: noon)
+            XCTAssertEqual(game.pet.stats.meals, 1)
+            try db.validateSave(game)
+        }
+        XCTAssertEqual(original.deviceID, "dmc-ver2")
+        XCTAssertTrue(original.pet.isEgg)
+    }
+
+    func testCrossProfileSandboxPreservesOriginBackupAndArchiveRestore() throws {
+        let db = try ContentDatabase.bundled()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = DeviceLibraryStore(directory: folder, database: db)
+        var index = DeviceLibraryIndex()
+        let formalGame = try DeviceRegistry.newGame(database: db, deviceID: "dmc-ver2", eggID: "dmc-v2-egg", now: noon)
+        let formal = try library.add(formalGame, to: &index, at: noon)
+        var sandbox = formalGame
+        sandbox.sessionStyle = .sandbox; sandbox.developerModifiedAt = noon
+        let snapshot = sandbox
+        let selected = try XCTUnwrap(db.species.first { $0.name == "Agumon (Black) X" })
+        try DeveloperEngine.perform(.selectSpecies(selected.id), state: &sandbox, database: db, at: noon)
+        let slot = try library.add(sandbox, to: &index, at: noon, sourceSlotID: formal.id, developerBackup: snapshot)
+        XCTAssertEqual(try library.loadIndex(), index)
+        XCTAssertEqual(index.formalSource(for: slot.id)?.id, formal.id)
+        XCTAssertEqual(try library.store(for: formal).load()?.state, formalGame)
+        let backup = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: library.store(for: slot).directory,
+            includingPropertiesForKeys: nil).first { $0.lastPathComponent.hasPrefix("world.before-developer.") })
+        XCTAssertEqual(try library.store(for: slot).decode(Data(contentsOf: backup)).state, snapshot)
+        let archive = try DeviceArchive.capture(index: index, library: library, at: noon)
+        _ = try DeviceArchive.decode(archive.encode(), library: library)
+    }
+
+    func testFormalArchiveCareContributesToCrossDeviceCollection() throws {
+        let db = try ContentDatabase.bundled()
+        let species = try XCTUnwrap(db.species.first { $0.name == "Agumon (Black) X" })
+        let game = try ArchiveCareEngine.adopt(species.id, database: db, at: noon)
+        XCTAssertEqual(CollectionManager.entries(in: [game]).first { $0.id == species.id }?.discovery, .raised)
+        var sandbox = game; sandbox.sessionStyle = .sandbox; sandbox.developerModifiedAt = noon
+        XCTAssertTrue(CollectionManager.entries(in: [sandbox]).isEmpty)
+    }
+}

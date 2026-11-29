@@ -46,7 +46,7 @@ public struct DeviceArchive: Codable, Sendable {
             let game = try library.store(for: entry.slot).decode(entry.save).state
             guard game.deviceID == entry.slot.deviceID,game.playStyle.isFormal == entry.slot.style.isFormal else { throw GameError.saveCorrupt }
             if let source = entry.slot.sourceSlotID {
-                guard !entry.slot.style.isFormal,archive.entries.contains(where: { $0.slot.id == source && $0.slot.style.isFormal && $0.slot.deviceID == entry.slot.deviceID }) else { throw GameError.saveCorrupt }
+                guard !entry.slot.style.isFormal,archive.entries.contains(where: { $0.slot.id == source && $0.slot.style.isFormal && DeviceRegistry.supportsSandboxOrigin(source: $0.slot.deviceID, sandbox: entry.slot.deviceID) }) else { throw GameError.saveCorrupt }
             }
         }
         return archive
