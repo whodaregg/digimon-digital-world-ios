@@ -68,7 +68,11 @@ struct WorldView: View {
             }
         }
         .onReceive(timer) { _ in if phase == .active { model.refresh() } }
-        .onChange(of: model.state?.deviceID) { _, _ in selected = nil; if page != .developer { page = nil } }
+        .onChange(of: model.state?.deviceID) { _, _ in
+            selected = nil
+            // 图鉴的详情页会自行关闭，保留外层页面，避免同时关闭两层弹窗。
+            if page != .developer && page != .digidex { page = nil }
+        }
         .onChange(of: phase) { _, value in if value != .active { model.lockDeveloper() } }
         .sheet(item: $page) { value in
             NavigationStack {

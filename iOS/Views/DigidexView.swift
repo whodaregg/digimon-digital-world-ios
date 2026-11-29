@@ -113,11 +113,11 @@ struct DigidexView: View {
                     Text(l("电光暴龙兽与Ver.2偃月加鲁鲁兽通信对战后，无论胜败均可联展为Alter-S；不消耗本机备份伙伴。"))
                         .font(.caption2).foregroundStyle(Palette.muted)
                 }
-            } else if !model.isOriginal {
+            } else if model.state?.deviceID == "ultimate-lab" {
             Panel(title: "EVOLUTION / 旧版实验分支") {
                 Text(l("双指缩放、上下左右拖动。以下为本游戏养成路线，并非实体机官方条件。"))
                     .font(.caption).foregroundStyle(Palette.muted)
-                EvolutionTreeView(species: database.species)
+                EvolutionTreeView(species: database.species.filter { $0.devices.contains("ultimate-lab") })
             }
             }
             Text("共收录 \(model.database?.species.count ?? 0) 条角色记录。图鉴详情可开始养成，开发测试可选择全部角色。")

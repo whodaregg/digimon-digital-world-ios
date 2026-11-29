@@ -13,6 +13,8 @@ final class WorldUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(identifier: "成长期").firstMatch.exists)
         let adopt = app.buttons["digidexAdopt"]
         scrollTo(adopt, in: app); adopt.tap()
+        let done = app.buttons["pageDone"]
+        XCTAssertTrue(done.waitForExistence(timeout: 8)); done.tap()
         let food = app.buttons["action-FOOD"]
         XCTAssertTrue(food.waitForExistence(timeout: 8)); food.tap()
         let meat = app.buttons["feed-meat"]
