@@ -50,7 +50,7 @@ struct DigidexView: View {
                     }
                     Picker(l("阶段"),selection: $stage) {
                         Text(l("全部阶段")).tag("all")
-                        ForEach(Stage.allCases,id: \.self) { value in Text(l(value.title)).tag(value.rawValue) }
+                        ForEach(Stage.allCases.filter { $0 != .unclassified },id: \.self) { value in Text(l(value.title)).tag(value.rawValue) }
                     }
                 }.pickerStyle(.menu)
                 HStack {

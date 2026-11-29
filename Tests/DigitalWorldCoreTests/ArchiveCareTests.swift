@@ -53,7 +53,7 @@ final class ArchiveCareTests: XCTestCase {
         XCTAssertEqual(game.pet.activeMinutes, 120)
         XCTAssertGreaterThan(game.pet.stats.waste, 0)
         try database.validateSave(game)
-        XCTAssertThrowsError(try ArchiveCareEngine.adopt("agumon", database: database, at: noon))
+        XCTAssertThrowsError(try ArchiveCareEngine.adopt("unknown-species", database: database, at: noon))
     }
 }
 

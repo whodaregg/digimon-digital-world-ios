@@ -7,9 +7,6 @@ public enum ArchiveCareEngine {
     public static func adopt(_ speciesID: String, database: ContentDatabase,
                              at now: Date, timeZone: String = "UTC") throws -> GameState {
         let species = try database.species(speciesID)
-        guard species.devices.contains(deviceID) else {
-            throw GameError.cannotAct("请选择上传图集中的数码兽")
-        }
         var game = try DeviceRegistry.newGame(database: database, deviceID: deviceID,
                                               eggID: "founder", now: now, timeZone: timeZone)
         game.pets[0].speciesID = speciesID
