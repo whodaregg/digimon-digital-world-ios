@@ -65,6 +65,7 @@ public struct ContentDatabase: Codable, Sendable {
         for ids in [species.map(\.id), devices.map(\.id), eggs.map(\.id), foods.map(\.id), maps.map(\.id)] {
             try require(Set(ids).count == ids.count, "内容 ID 重复")
         }
+        let speciesByID = Dictionary(uniqueKeysWithValues: species.map { ($0.id, $0) })
         for s in species {
             try require((0...23).contains(s.sleepHour) && (0...23).contains(s.wakeHour), "睡眠时间无效")
             try require(s.lifespanMinutes > 0 && s.lifespanMinutes <= 60 * 24 * 90, "生命周期超出支持范围")
@@ -72,7 +73,9 @@ public struct ContentDatabase: Codable, Sendable {
             try require((0...100).contains(s.stats.critical), "暴击率无效")
             try require(Set(s.evolutions.map(\.id)).count == s.evolutions.count, "进化规则 ID 重复")
             for rule in s.evolutions {
-                let target = try species(rule.target)
+                guard let target = speciesByID[rule.target] else {
+                    throw GameError.invalidData("未知角色：\(rule.target)")
+                }
                 try require(target.stage.order > s.stage.order, "普通进化必须提升阶段")
                 try require(rule.stageMinutes > 0 && rule.minimumTraining >= 0 && rule.minimumBattles >= 0, "进化条件无效")
                 try require((0...1).contains(rule.minimumWinRate), "胜率条件无效")
