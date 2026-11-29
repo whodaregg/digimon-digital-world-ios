@@ -56,7 +56,7 @@ struct DigidexView: View {
                 HStack {
                     Picker(l("属性"),selection: $attribute) {
                         Text(l("全部属性")).tag("all")
-                        ForEach(Attribute.allCases,id: \.self) { value in Text(l(value.title)).tag(value.rawValue) }
+                        ForEach(Attribute.allCases,id: \.self) { value in Text(l(value.rawValue)).tag(value.rawValue) }
                     }
                     Picker(l("阶段"),selection: $stage) {
                         Text(l("全部阶段")).tag("all")
