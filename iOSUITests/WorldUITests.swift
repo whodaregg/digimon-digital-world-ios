@@ -10,7 +10,7 @@ final class WorldUITests: XCTestCase {
         let row = app.buttons.containing(.staticText, identifier: "Agumon (Black) X").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5)); row.tap()
         XCTAssertTrue(element(app, "animationPreview").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["成长期"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(identifier: "成长期").firstMatch.exists)
         let adopt = app.buttons["digidexAdopt"]
         scrollTo(adopt, in: app); adopt.tap()
         let food = app.buttons["action-FOOD"]
