@@ -179,7 +179,8 @@ struct DigidexView: View {
                     Panel(title: "BRANCHES / 条件") {
                         ForEach(species.evolutions) { rule in
                             VStack(alignment: .leading,spacing: 6) {
-                                Text(l("→ \(model.database?.species.first { $0.id == rule.target }?.localizedName(model.language) ?? rule.target)")).font(.headline).foregroundStyle(Palette.mint)
+                                let target = model.database?.species.first { $0.id == rule.target }
+                                Text(l("→ \(target?.localizedName(model.language) ?? rule.target)")).font(.headline).foregroundStyle(Palette.mint)
                                 Text(l("阶段成长 ≥\(rule.stageMinutes) 分钟 · 训练 ≥\(rule.minimumTraining) · 战斗 ≥\(rule.minimumBattles)"))
                                 Text(l("胜率 ≥\(Int(rule.minimumWinRate*100))% · 失误 \(rule.minimumMistakes)…\(rule.maximumMistakes.map(String.init) ?? "不限")"))
                                 Text(l("健康 ≥\(rule.minimumHealth) · 体重 \(rule.minimumWeight)…\(rule.maximumWeight)g · 亲密 ≥\(rule.minimumBond)"))
