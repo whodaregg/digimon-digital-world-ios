@@ -132,13 +132,13 @@ struct DigidexView: View {
                             Readout(name: "种族",value: species.type)
                             Readout(name: "属性",value: species.attribute.rawValue)
                             Readout(name: "必杀技",value: species.specialMove)
-                            if !model.isOriginal { Readout(name: "HP / 攻击 / 防御",value: "\(species.stats.hp) / \(species.stats.attack) / \(species.stats.defense)") }
+                            if !model.isOriginal || species.devices.contains(ArchiveCareEngine.deviceID) { Readout(name: "HP / 攻击 / 防御",value: "\(species.stats.hp) / \(species.stats.attack) / \(species.stats.defense)") }
                             if let entry = model.collectionEntries.first(where: { $0.id == species.id }) {
                                 Readout(name: model.text(.obtainedCount),value: "\(entry.obtainedCount)")
                                 Readout(name: model.text(.firstObtained),value: entry.firstObtained?.formatted(date: .abbreviated,time: .shortened) ?? "旧档未记录")
                             }
                             Readout(name: "首次登场",value: species.firstAppearance ?? "待核验")
-                            Text(l(model.isOriginal ? "COLOR战斗使用力量与三次命中判定。睡眠和隐藏进化条件依公开资料实现，尚待实体机复核。" : "此页旧版规则数值为实验平衡参数。"))
+                            Text(l(model.isOriginal && !species.devices.contains(ArchiveCareEngine.deviceID) ? "COLOR战斗使用力量与三次命中判定。睡眠和隐藏进化条件依公开资料实现，尚待实体机复核。" : "此页通用养成的成长条件与战斗数值为游戏平衡参数。"))
                                 .font(.caption).foregroundStyle(Palette.amber)
                             if species.devices.contains(ArchiveCareEngine.deviceID) {
                                 Text("阶段和进化目标引用角色资料，成长条件与战斗数值使用本游戏养成规则。")
@@ -149,7 +149,7 @@ struct DigidexView: View {
                             }
                             if let source = species.referenceURL, let url = URL(string: source) { Link("角色资料来源",destination: url) }
                         }
-                        if model.isOriginal && !model.isClassic, let rules = model.database?.colorRules(for: model.state?.deviceID ?? "dmc-ver1") {
+                        if model.isOriginal && !model.isClassic && !species.devices.contains(ArchiveCareEngine.deviceID), let rules = model.database?.colorRules(for: model.state?.deviceID ?? "dmc-ver1") {
                             Panel(title: "Ver.1 / 条件") {
                                 if let stats = rules.roster[species.id] {
                                     Readout(name: "最低体重",value: "\(stats.minimumWeight) g")
@@ -165,7 +165,7 @@ struct DigidexView: View {
                             Panel(title: "BRANCHES / 条件") {
                                 ForEach(species.evolutions) { rule in
                                     VStack(alignment: .leading,spacing: 6) {
-                                        Text(l("→ \(rule.target)")).font(.headline).foregroundStyle(Palette.mint)
+                                        Text(l("→ \(model.database?.species.first { $0.id == rule.target }?.localizedName(model.language) ?? rule.target)")).font(.headline).foregroundStyle(Palette.mint)
                                         Text(l("阶段成长 ≥\(rule.stageMinutes) 分钟 · 训练 ≥\(rule.minimumTraining) · 战斗 ≥\(rule.minimumBattles)"))
                                         Text(l("胜率 ≥\(Int(rule.minimumWinRate*100))% · 失误 \(rule.minimumMistakes)…\(rule.maximumMistakes.map(String.init) ?? "不限")"))
                                         Text(l("健康 ≥\(rule.minimumHealth) · 体重 \(rule.minimumWeight)…\(rule.maximumWeight)g · 亲密 ≥\(rule.minimumBond)"))
